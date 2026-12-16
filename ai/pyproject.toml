@@ -28,7 +28,7 @@ roleready-personalized-sft = "roleready_training.data:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["roleready_ai*", "roleready_training*"]
+include = ["roleready_ai*", "roleready_training*", "roleready_finetuning*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

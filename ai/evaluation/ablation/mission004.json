@@ -1,0 +1,28 @@
+{
+  "freeze_sha256": "fdb56e78d982493d9fff65b74e14efdca654e83167af7affefcf5937dd467801",
+  "paired_cases_sha256": "abd28f490dcaba319bae9cf832c2bbd93f63539d20539557f91eb36b8dca70fb",
+  "baseline_parent_run_id": "0e43bdc7706e4f09b6ad4434d2dafe30",
+  "candidate": "ash256/qwen3-4b-question-gen",
+  "candidate_revision": "8510992f9ad16d70e852338fb22aac56b73136e8",
+  "candidate_experiment": "roleready-mission004",
+  "arms": {
+    "E01": [
+      "baseline",
+      "none"
+    ],
+    "E02": [
+      "baseline",
+      "bge-faiss"
+    ],
+    "E03": [
+      "candidate",
+      "none"
+    ],
+    "E04": [
+      "candidate",
+      "bge-faiss"
+    ]
+  },
+  "primary": "relevance",
+  "rubric": "evaluation/ablation/rubric.json"
+}
