@@ -3,7 +3,8 @@ import argparse
 from collections import Counter
 from pathlib import Path
 
-from roleready_ai.tracking import digest, read_json, write_json
+from roleready_ai.experiment_protocol import git
+from roleready_ai.tracking import TrackingClient, digest, read_json, write_json
 from roleready_ai.acquisition import file_sha256
 
 
@@ -57,7 +58,19 @@ def plan(root: Path, config: dict) -> dict:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--track", action="store_true", help="Record a preparation-only comparison inventory in local MLflow")
     args = parser.parse_args()
     report = plan(Path("outputs/ablation/run-001"), read_json(Path("evaluation/ablation/mission004.json")))
+    if args.out.exists():
+        raise FileExistsError(args.out)
+    if args.track:
+        identity = dict(condition="comparison-plan", git_commit=git("rev-parse", "HEAD"),
+                        candidate_revision=report["protocol"]["candidate_revision"],
+                        freeze_sha256=report["protocol"]["freeze_sha256"],
+                        dvc_lock_sha256=report["artifacts"]["dvc.lock"])
+        report["mlflow_run_id"] = TrackingClient("http://127.0.0.1:5000").log(
+            experiment=report["protocol"]["candidate_experiment"], key=digest([report, identity]),
+            params=identity, metrics=report["counts"], artifact=report, tags={"purpose": "preparation"})
+        print(report["mlflow_run_id"])
     write_json(args.out, report, exclusive=True)
     print(report["counts"])
