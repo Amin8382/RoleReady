@@ -24,6 +24,8 @@ def provision(tag, receipt):
     required = set(index["weight_map"].values()) | {"config.json", "tokenizer.json", "tokenizer_config.json",
                                                      "chat_template.jinja", "model.safetensors.index.json"}
     files = {name: file_sha256(snapshot / name) for name in sorted(required)}
+    if any(files[name] != checksum for name, checksum in config["weight_sha256"].items()):
+        raise ValueError("Weight shard differs from pinned Hugging Face LFS metadata")
     with TemporaryDirectory() as temp:
         modelfile = Path(temp) / "Modelfile"
         settings = ["temperature 0.2", "top_p 0.95", "top_k 20", "presence_penalty 1.5",

@@ -4,6 +4,10 @@
   "baseline_parent_run_id": "0e43bdc7706e4f09b6ad4434d2dafe30",
   "candidate": "ash256/qwen3-4b-question-gen",
   "candidate_revision": "8510992f9ad16d70e852338fb22aac56b73136e8",
+  "weight_sha256": {
+    "model-00001-of-00002.safetensors": "dcd646a1fdd757a9a7e6f3a4829737b171a40fd472bef7ee97a76d0c392840aa",
+    "model-00002-of-00002.safetensors": "307128e4e5e729ff0207a230f6e83d5b5f110dca0a6fd040564c335e66c095a3"
+  },
   "candidate_experiment": "roleready-mission004",
   "arms": {
     "E01": [
