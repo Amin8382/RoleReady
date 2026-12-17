@@ -1,0 +1,18 @@
+{
+  "model": "Qwen/Qwen3.5-4B",
+  "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+  "dataset": "data/fine_tuning/personalized-approved-v1",
+  "experiment": "roleready-mission004-training",
+  "tracking_uri": "http://127.0.0.1:5000",
+  "target_modules": "(?:.*\\.)?language_model\\.layers\\.\\d+\\.self_attn\\.(?:q_proj|k_proj|v_proj|o_proj)",
+  "rank": 8,
+  "alpha": 16,
+  "dropout": 0.05,
+  "max_length": 4096,
+  "batch_size": 1,
+  "accumulation": 8,
+  "learning_rate": 0.0001,
+  "epochs": 1,
+  "checkpoint_steps": 12,
+  "seed": 20261124
+}
