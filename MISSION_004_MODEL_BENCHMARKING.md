@@ -18,7 +18,7 @@ The repository declares Apache-2.0. Redistribution entails license, notice and m
 
 The candidate is Qwen3ForCausalLM with 36 full-attention layers, hidden size 2,560, 32 query heads, eight KV heads, vocabulary 151,936 and configured context 8,192. Its 4,022,468,096 BF16 parameters require 7.49 GiB for weights alone. At 8,192 tokens, a batch-one BF16 KV cache adds about 1.125 GiB (two tensors × 36 layers × 8 heads × 128 head dimensions). Runtime buffers, allocator overhead and display use further reduce headroom. The original Qwen3.5-4B is a different conditional-generation architecture with a hybrid text stack and vision tower. A comparison can select a better deployed system. It cannot isolate the effect of GRPO or fine-tuning. [Candidate config](https://huggingface.co/ash256/qwen3-4b-question-gen/blob/8510992f9ad16d70e852338fb22aac56b73136e8/config.json)
 
-Transformers advertises AutoModelForCausalLM. PEFT can attach fresh adapters to compatible named language modules. The Hub supplies no GGUF, original adapter or Ollama digest. The local provisioning command attempts an Ollama Q4_K_M conversion from the pinned cached safetensors and records source hashes. GGUF conversion, template fidelity, seven-question generation, schema compliance, latency and actual peak VRAM for this specific candidate still require execution. The card demonstrates a single-question prompt. No quality advantage has been established. [Model card](https://huggingface.co/ash256/qwen3-4b-question-gen) · [Ollama import](https://docs.ollama.com/import) · [PEFT quantization](https://huggingface.co/docs/peft/developer_guides/quantization)
+Transformers advertises AutoModelForCausalLM. PEFT can attach fresh adapters to compatible named language modules. The Hub supplies no GGUF, original adapter or Ollama digest. Both published shard hashes matched. llama.cpp converter revision 26c4f74c721af944961d61e71f27a9ad41021027 exported BF16 GGUF and the b13400 Windows CPU quantizer produced Q4_K_M. Ollama 0.40.22 imported the GGUF after its direct safetensors quantizer rejected Q4_K_M. The GGUF and served-model hashes are in ai/.runtime/ash-receipt.json. Exact parity between the serving and Transformers templates remains unverified. The card demonstrates a single-question prompt. No quality advantage has been established. [Model card](https://huggingface.co/ash256/qwen3-4b-question-gen) · [Ollama import](https://docs.ollama.com/import) · [PEFT quantization](https://huggingface.co/docs/peft/developer_guides/quantization)
 
 ## Frozen comparison
 
@@ -37,7 +37,7 @@ From `ai/`, the following entry points use local files. The first command materi
 
 ```powershell
 .\.venv311\Scripts\python -m roleready_finetuning.benchmark --out .runtime/mission004-plan-v2.json
-.\.venv311\Scripts\python -m roleready_finetuning.provision_candidate roleready-ash-8510992:8k .runtime/ash-receipt.json
+.\.venv311\Scripts\python -m roleready_finetuning.provision_candidate roleready-ash-8510992:8k .runtime/ash-receipt.json --gguf .runtime/ash-q4.gguf
 .\.venv311\Scripts\python -m roleready_finetuning.candidate --development --receipt .runtime/ash-receipt.json --output outputs/mission004/dev-001
 .\.venv311\Scripts\python -m roleready_finetuning.candidate --receipt .runtime/ash-receipt.json --output outputs/mission004/run-001
 .\.venv311\Scripts\python -m roleready_finetuning.review outputs/mission004/run-001 data/private/mission004-review
@@ -66,3 +66,11 @@ $env:HF_HOME = (Resolve-Path .runtime/huggingface).Path
 The isolated Python 3.11.18 environment contains 82 pinned packages and passed uv pip check. Run `ai/finetuning/setup-qlora.ps1` from the AI directory to reproduce it. CUDA PyTorch 2.11.0+cu128 and bitsandbytes 0.51.0 returned a finite NF4 input gradient on a small tensor. PEFT 0.22.0 attached 1,572,864 trainable parameters to the expected 32 full-attention projections on the metadata-only Qwen3.5 architecture. The AI suite passed 191 tests with three skips. The original frozen verifier accepted the source, schedule and data hashes after implementation.
 
 Actual checkpoint compatibility, a full backward pass, checkpoint recovery and export of a trained original-model adapter remain unmeasured. No training losses, candidate-quality ratings or approved reference answers are available.
+
+## Local development result on 17 December
+
+The Ash Q4_K_M development case passed the seven-question RoleReady contract on its first request. It used one synthetic CV/job pair without retrieval. The request consumed 937 input tokens and generated 1,066 output tokens in 215.962 HTTP seconds (4.94 output tokens per HTTP second). Pipeline latency was 216.003 seconds and sampled whole-device peak memory was 5,181 MiB. This single observation includes serving overhead. Qualitative scores remain pending.
+
+MLflow development run 2979c3abad984b4ca6f1a469dd169038 links Git revision 4fa3782, the DVC lock, conversion metadata and served digest fb67142f3ae9997f8575e32fd9acd0c7259fb78d6d296aef2f34619f3939c400. The comparison inventory is preparation run 714114d09bcc4d87961320f8b1090253. The development case is excluded from all four benchmark arms.
+
+To rebuild the GGUF, check out the converter revision above, install its gguf-py package and sentencepiece, then run convert_hf_to_gguf.py on the pinned snapshot with --outtype bf16 --outfile .runtime/ash-bf16.gguf. Run the b13400 llama-quantize executable with arguments .runtime/ash-bf16.gguf .runtime/ash-q4.gguf Q4_K_M before the provisioning command.
