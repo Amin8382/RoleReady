@@ -11,7 +11,7 @@ from roleready_ai.qwen_demo import local_api
 from roleready_ai.tracking import read_json, write_json
 
 
-def provision(tag, receipt):
+def provision(tag, receipt, gguf):
     config = read_json(Path("evaluation/ablation/mission004.json"))
     if not re.fullmatch(r"roleready-ash-[a-z0-9-]+:[a-z0-9-]+", tag):
         raise ValueError("Use a new roleready-ash- tag")
@@ -30,16 +30,17 @@ def provision(tag, receipt):
         modelfile = Path(temp) / "Modelfile"
         settings = ["temperature 0.2", "top_p 0.95", "top_k 20", "presence_penalty 1.5",
                     "num_ctx 8192", "num_predict 4096"]
-        modelfile.write_text(f'FROM "{snapshot.as_posix()}"\n' + "".join("PARAMETER " + s + "\n" for s in settings))
-        subprocess.run(["ollama", "create", tag, "--quantize", "q4_K_M", "-f", str(modelfile)], check=True)
+        modelfile.write_text(f'FROM "{gguf.resolve().as_posix()}"\n' + "".join("PARAMETER " + s + "\n" for s in settings))
+        subprocess.run(["ollama", "create", tag, "-f", str(modelfile)], check=True)
     model = next(m for m in local_api(origin, "/api/tags")["models"] if m["name"] == tag)
     write_json(receipt, dict(model=tag, digest=model["digest"], source=config["candidate"],
-               revision=config["candidate_revision"], files=files), exclusive=True)
+               revision=config["candidate_revision"], files=files, gguf_sha256=file_sha256(gguf)), exclusive=True)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("tag")
     parser.add_argument("receipt", type=Path)
+    parser.add_argument("--gguf", type=Path, required=True)
     args = parser.parse_args()
-    provision(args.tag, args.receipt)
+    provision(args.tag, args.receipt, args.gguf)
